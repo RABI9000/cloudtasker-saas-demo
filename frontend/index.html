@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudTasker SaaS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=2">
+    <!-- Phosphor Icons for premium aesthetic -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body>
+    
+    <!-- Background Elements -->
+    <div class="bg-gradient blob-1"></div>
+    <div class="bg-gradient blob-2"></div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="app-container">
+        
+        <!-- ======================= AUTH VIEW ======================= -->
+        <div id="auth-view" class="view active-view flex-centered">
+            <div class="glass-card auth-card slide-up">
+                <div class="auth-header">
+                    <i class="ph-fill ph-cloud-moon logo-icon"></i>
+                    <h2>CloudTasker SaaS</h2>
+                    <p>The premium task manager running on localhost.</p>
+                </div>
+
+                <div class="auth-tabs">
+                    <button id="tab-login" class="tab active" onclick="switchAuthTab('login')">Login</button>
+                    <button id="tab-register" class="tab" onclick="switchAuthTab('register')">Register</button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
+                    <div class="input-group">
+                        <label>Email</label>
+                        <div class="input-wrapper">
+                            <i class="ph ph-envelope"></i>
+                            <input type="email" id="login-email" required placeholder="you@company.com">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Password</label>
+                        <div class="input-wrapper">
+                            <i class="ph ph-lock-key"></i>
+                            <input type="password" id="login-password" required placeholder="••••••••">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+                </form>
+
+                <!-- Register Form -->
+                <form id="register-form" class="auth-form hidden" onsubmit="handleRegister(event)">
+                    <div class="input-group">
+                        <label>Organization (Tenant Name)</label>
+                        <div class="input-wrapper">
+                            <i class="ph ph-buildings"></i>
+                            <input type="text" id="reg-tenant" required placeholder="Acme Corp">
+                        </div>
+                        <small class="hint">Creates a new isolated workspace.</small>
+                    </div>
+                    <div class="input-group">
+                        <label>Admin Email</label>
+                        <div class="input-wrapper">
+                            <i class="ph ph-envelope"></i>
+                            <input type="email" id="reg-email" required placeholder="admin@company.com">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Password</label>
+                        <div class="input-wrapper">
+                            <i class="ph ph-lock-key"></i>
+                            <input type="password" id="reg-password" required placeholder="••••••••">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Create Workspace</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ======================= DASHBOARD VIEW ======================= -->
+        <div id="dashboard-view" class="view hidden">
+            
+            <nav class="top-nav glass-nav fade-in">
+                <div class="nav-brand">
+                    <i class="ph-fill ph-cloud-moon logo-icon"></i>
+                    <span class="brand-name">CloudTasker</span>
+                    <span id="tenant-badge" class="badge">Acme Corp</span>
+                </div>
+                <div class="nav-links">
+                    <button class="nav-btn active" onclick="switchDashboardTab('tasks')">Tasks</button>
+                    <button class="nav-btn" onclick="switchDashboardTab('settings')">Settings & Billing</button>
+                    <button class="nav-btn admin-only hidden" id="admin-nav-btn" onclick="switchDashboardTab('admin')">Super Admin</button>
+                </div>
+                <div class="nav-user">
+                    <div class="user-info">
+                        <span id="user-email">user@test.com</span>
+                        <span id="plan-badge" class="plan-badge plan-free">FREE</span>
+                    </div>
+                    <button class="btn btn-icon" onclick="logout()" title="Logout">
+                        <i class="ph ph-sign-out"></i>
+                    </button>
+                </div>
+            </nav>
+
+            <main class="dashboard-content fade-in animation-delay-1">
+                
+                <!-- Tasks Tab -->
+                <div id="tab-tasks" class="dash-tab active">
+                    <div class="header-action">
+                        <div>
+                            <h1>Your Tasks</h1>
+                            <p class="subtitle text-dim">Task data is strictly isolated to your workspace.</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openNewTaskModal()">
+                            <i class="ph ph-plus"></i> New Task
+                        </button>
+                    </div>
+
+                    <div class="stats-row">
+                        <div class="stat-card glass-card">
+                            <div class="stat-icon"><i class="ph ph-kanban"></i></div>
+                            <div class="stat-details">
+                                <h3>Total Tasks</h3>
+                                <div class="stat-value">
+                                    <span id="stat-tasks-count">0</span>
+                                    <span class="stat-limit" id="stat-tasks-limit">/ 10</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="stat-card glass-card">
+                            <div class="stat-icon"><i class="ph ph-users"></i></div>
+                            <div class="stat-details">
+                                <h3>Users</h3>
+                                <div class="stat-value">
+                                    <span id="stat-users-count">1</span>
+                                    <span class="stat-limit" id="stat-users-limit">/ 2</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Task Limits Progress Bar -->
+                    <div class="quota-container">
+                        <div class="quota-header">
+                            <span>SaaS Quota Usage</span>
+                            <span id="quota-text">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div id="quota-fill" class="progress-fill"></div>
+                        </div>
+                        <div id="quota-warning" class="quota-warning hidden">
+                            <i class="ph ph-warning-circle"></i> Approaching limits. Upgrade plan to add more.
+                        </div>
+                    </div>
+
+                    <div id="task-list" class="task-grid mt-6">
+                        <!-- Tasks dynamically injected here -->
+                    </div>
+                </div>
+
+                <!-- Settings & Billing Tab -->
+                <div id="tab-settings" class="dash-tab hidden">
+                    <h1>Subscription Billing</h1>
+                    <p class="subtitle text-dim">Manage your SaaS tier and limits.</p>
+
+                    <div class="pricing-grid mt-6">
+                        <!-- Free Tier -->
+                        <div class="pricing-card glass-card" id="card-free">
+                            <div class="plan-header">
+                                <h3>Free</h3>
+                                <div class="price">$0<span>/mo</span></div>
+                            </div>
+                            <ul class="plan-features">
+                                <li><i class="ph ph-check-circle"></i> Up to 10 Tasks</li>
+                                <li><i class="ph ph-check-circle"></i> 2 Users Max</li>
+                                <li><i class="ph ph-x-circle disabled"></i> No Priority Support</li>
+                            </ul>
+                            <button class="btn btn-block" disabled>Current Plan</button>
+                        </div>
+
+                        <!-- Pro Tier -->
+                        <div class="pricing-card glass-card highlighted" id="card-pro">
+                            <div class="popular-badge">Most Popular</div>
+                            <div class="plan-header">
+                                <h3>Pro</h3>
+                                <div class="price">$29<span>/mo</span></div>
+                            </div>
+                            <ul class="plan-features">
+                                <li><i class="ph ph-check-circle"></i> Up to 100 Tasks</li>
+                                <li><i class="ph ph-check-circle"></i> 10 Users Max</li>
+                                <li><i class="ph ph-check-circle"></i> Priority Support</li>
+                            </ul>
+                            <button class="btn btn-primary btn-block" onclick="upgradePlan('pro')">Upgrade to Pro</button>
+                        </div>
+
+                        <!-- Enterprise Tier -->
+                        <div class="pricing-card glass-card" id="card-enterprise">
+                            <div class="plan-header">
+                                <h3>Enterprise</h3>
+                                <div class="price">$99<span>/mo</span></div>
+                            </div>
+                            <ul class="plan-features">
+                                <li><i class="ph ph-check-circle"></i> Unlimited Tasks</li>
+                                <li><i class="ph ph-check-circle"></i> Unlimited Users</li>
+                                <li><i class="ph ph-check-circle"></i> 24/7 Dedicated Support</li>
+                            </ul>
+                            <button class="btn btn-secondary btn-block" onclick="upgradePlan('enterprise')">Upgrade to Enterprise</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Super Admin Tab -->
+                <div id="tab-admin" class="dash-tab hidden">
+                    <h1>Global SaaS Admin</h1>
+                    <p class="subtitle text-dim">View all tenants across the platform.</p>
+                    
+                    <div class="glass-card mt-6 padding-0">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Tenant ID</th>
+                                    <th>Organization Name</th>
+                                    <th>Plan</th>
+                                    <th>Tasks</th>
+                                    <th>Users</th>
+                                    <th>Created At</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-table-body">
+                                <!-- Admin rows injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL: New Task -->
+    <div id="modal-new-task" class="modal hidden">
+        <div class="modal-backdrop" onclick="closeModal('modal-new-task')"></div>
+        <div class="modal-content glass-card">
+            <div class="modal-header">
+                <h2>Create New Task</h2>
+                <button class="btn-icon" onclick="closeModal('modal-new-task')"><i class="ph ph-x"></i></button>
+            </div>
+            <form id="form-new-task" onsubmit="handleCreateTask(event)">
+                <div class="input-group">
+                    <label>Task Title</label>
+                    <input type="text" id="task-title" required placeholder="E.g., Prepare Q3 Report">
+                </div>
+                <div class="input-group">
+                    <label>Description</label>
+                    <textarea id="task-desc" rows="3" placeholder="Add some details..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn" onclick="closeModal('modal-new-task')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js?v=2"></script>
+</body>
+</html>
